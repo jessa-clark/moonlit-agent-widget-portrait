@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌙 The Moonlit Agent - Moon Phase Widget</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600&family=Quicksand:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(135deg, #1a0a2e 0%, #2d1b4e 50%, #1a0a2e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .widget-container {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            max-width: 320px;
+            width: 100%;
+        }
+        
+        .brand {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 14px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.6);
+            margin-bottom: 15px;
+        }
+        
+        .date-display {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 5px;
+        }
+        
+        .moon-container {
+            margin: 20px 0;
+            filter: drop-shadow(0 0 30px rgba(230, 213, 255, 0.4));
+        }
+        
+        .moon-container svg {
+            width: 120px;
+            height: 120px;
+        }
+        
+        .phase-name {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 24px;
+            font-weight: 600;
+            color: #e6d5ff;
+            margin: 10px 0 5px 0;
+        }
+        
+        .illumination {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.6);
+        }
+        
+        .divider {
+            width: 60px;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(230, 213, 255, 0.5), transparent);
+            margin: 20px auto;
+        }
+        
+        .next-phase {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.5);
+        }
+        
+        .next-phase-date {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 16px;
+            color: #ffe4f0;
+            margin-top: 5px;
+        }
+        
+        .energy-message {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(230, 213, 255, 0.1);
+            border-radius: 10px;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.8);
+            font-style: italic;
+        }
+        
+        .tagline {
+            margin-top: 20px;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.4);
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body>
+    <div class="widget-container">
+        <div class="brand">✨ The Moonlit Agent ✨</div>
+        <div class="date-display" id="dateDisplay">Loading...</div>
+        <div class="moon-container" id="moonSvg"></div>
+        <div class="phase-name" id="phaseName">Loading...</div>
+        <div class="illumination" id="illumination"></div>
+        <div class="divider"></div>
+        <div class="next-phase">Next Full Moon</div>
+        <div class="next-phase-date" id="nextFullMoon">Loading...</div>
+        <div class="energy-message" id="energyMessage"></div>
+        <div class="tagline">Where Magic Meets Method 🌙</div>
+    </div>
+
+    <script>
+        // Moon phase energy messages
+        const energyMessages = {
+            'New Moon': '🌑 INTENTION — Plant seeds. Set goals. Begin anew.',
+            'Waxing crescent': '🌒 BUILD — Take first steps toward your vision.',
+            'Waxing': '🌒 BUILD — Take aligned action. Momentum is building.',
+            'First quarter': '🌓 ACTION — Push through challenges. Stay committed.',
+            'Waxing gibbous': '🌔 REFINE — Adjust your approach. Trust the process.',
+            'Full moon': '🌕 MANIFEST — Celebrate! Your abundance is illuminated.',
+            'Waning gibbous': '🌖 GRATITUDE — Give thanks. Share your blessings.',
+            'Last quarter': '🌗 RELEASE — Let go of what no longer serves you.',
+            'Waning crescent': '🌘 REST — Reflect. Restore. Prepare for renewal.',
+            'Waning': '🌘 RELEASE — Let go. Make space for the new.'
+        };
+
+        function load_moon_phases(obj, callback) {
+            var gets = [];
+            for (var i in obj) {
+                gets.push(i + "=" + encodeURIComponent(obj[i]));
+            }
+            gets.push("LDZ=" + new Date(obj.year, obj.month - 1, 1) / 1000);
+            var xmlhttp = new XMLHttpRequest();
+            var url = "https://www.icalendar37.net/lunar/api/?" + gets.join("&");
+            xmlhttp.onreadystatechange = function() {
+                if (xmlhttp.readyState == 4 && xmlhttp.status == 200) {
+                    callback(JSON.parse(xmlhttp.responseText));
+                }
+            };
+            xmlhttp.open("GET", url, true);
+            xmlhttp.send();
+        }
+
+        function updateWidget(moon) {
+            var day = new Date().getDate();
+            var dayWeek = moon.phase[day].dayWeek;
+            var dayNames = moon.nameDay;
+            
+            // Update date
+            document.getElementById('dateDisplay').innerHTML = 
+                dayNames[dayWeek] + ', ' + moon.monthName + ' ' + day + ', ' + moon.year;
+            
+            // Update moon SVG
+            document.getElementById('moonSvg').innerHTML = moon.phase[day].svg;
+            
+            // Update phase name
+            var phaseName = moon.phase[day].phaseName;
+            document.getElementById('phaseName').textContent = phaseName;
+            
+            // Update illumination
+            var lighting = Math.round(moon.phase[day].lighting);
+            document.getElementById('illumination').textContent = lighting + '% illuminated';
+            
+            // Update next full moon
+            var nextFull = moon.nextFullMoon;
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = nextFull;
+            var dateText = tempDiv.textContent.trim();
+            document.getElementById('nextFullMoon').textContent = '🌕 ' + dateText;
+            
+            // Update energy message
+            var message = energyMessages[phaseName] || energyMessages['Waxing'] || '✨ Honor your rhythms. Build wealth. Breathe.';
+            document.getElementById('energyMessage').textContent = message;
+        }
+
+        // Configuration with Moonlit Agent colors
+        var configMoon = {
+            lang: 'en',
+            month: new Date().getMonth() + 1,
+            year: new Date().getFullYear(),
+            size: 120,
+            lightColor: 'rgb(230, 213, 255)',  // Soft lavender for the lit side
+            shadeColor: '#1a0a2e',              // Deep purple for shadow
+            texturize: false
+        };
+
+        load_moon_phases(configMoon, updateWidget);
+    </script>
+</body>
+</html>
